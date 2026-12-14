@@ -55,7 +55,7 @@ function renderCategories(active) {
 function renderMaster(master) {
   const card = el('article', 'master-card');
   const imageBox = el('div', 'master-art');
-  const image = safeUrl(master.image);
+  const image = /^images\/[\w-]+\.\w+$/.test(master.image) ? master.image : safeUrl(master.image);
   if (image) {
     const img = el('img'); img.src = image; img.alt = 'Работа или фотография: ' + master.name; img.loading = 'lazy';
     imageBox.append(img);
@@ -74,10 +74,15 @@ function renderMaster(master) {
   const price = el('div', 'price', master.price || 'По договорённости');
   bottom.append(area, price);
   content.append(bottom);
-  const url = safeUrl(master.contactUrl);
+  const phone = /^tel:\+[1-9]\d{1,14}$/.test(master.contactUrl) ? master.contactUrl.slice(4) : '';
+  const url = phone ? master.contactUrl : safeUrl(master.contactUrl);
   if (url) {
-    const contact = el('a', 'contact-button', 'Связаться с мастером ↗');
-    contact.href = url; contact.target = '_blank'; contact.rel = 'noopener noreferrer';
+    const contact = el('a', 'contact-button', phone ? 'Позвонить ' + phone : 'Связаться с мастером ↗');
+    contact.href = url;
+    if (!phone) {
+      contact.target = '_blank';
+      contact.rel = 'noopener noreferrer';
+    }
     content.append(contact);
   } else {
     content.append(el('div', 'contact-placeholder', 'Контакт скоро появится'));
