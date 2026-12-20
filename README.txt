@@ -22,6 +22,7 @@ app.js — фильтр категорий, карточки, ссылки
 Категории для поля category:
 auto — Автоуслуги
 remont — Дом и ремонт
+clothing — Одежда, обувь и аксессуары
 beauty — Красота и уход
 food — Еда и кондитерские
 photo — Фото и творчество
@@ -30,6 +31,7 @@ fitness — Фитнес
 Примеры URL для меню VK ПОСЛЕ публикации:
 https://ВАШ-АДРЕС-САЙТА/?category=auto
 https://ВАШ-АДРЕС-САЙТА/?category=remont
+https://ВАШ-АДРЕС-САЙТА/?category=clothing
 https://ВАШ-АДРЕС-САЙТА/?category=beauty
 https://ВАШ-АДРЕС-САЙТА/?category=food
 https://ВАШ-АДРЕС-САЙТА/?category=photo
