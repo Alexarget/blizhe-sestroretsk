@@ -20,7 +20,7 @@ window.BLIZHE_MASTERS = [
   },
   {
     id: 'sanya-tow',
-    name: 'Саня',
+    name: 'Внедорожная эвакуация',
     service: 'Услуги эвакуатора',
     category: 'auto',
     description: 'Услуги эвакуатора. Условия и доступность уточняйте напрямую у исполнителя.',
