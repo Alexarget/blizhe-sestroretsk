@@ -25,37 +25,32 @@ const masterListEl = document.getElementById('master-list');
 const emptyEl = document.getElementById('empty-state');
 const searchEl = document.getElementById('search-masters');
 const clearSearchEl = document.getElementById('clear-search');
-const viewedMasters = new Set();
-const masterViewThreshold = 0.25;
-const masterViewObserver = typeof window.IntersectionObserver === 'function'
-  ? new window.IntersectionObserver(trackMasterViews, { threshold: masterViewThreshold })
-  : null;
+const profile = document.getElementById('master-profile');
+const profileLayout = profile.querySelector('.profile-layout');
 let searchGoalTimer;
 
 function reachGoal(goal, masterId) {
   window.blizheAnalytics?.reachGoal(goal, masterId);
 }
 
-function observeMasterCards() {
-  if (!masterViewObserver) return;
-  masterViewObserver.disconnect();
-  if (!window.blizheAnalytics?.isAllowed()) return;
-
-  for (const card of masterListEl.children) {
-    if (!viewedMasters.has(card.dataset.masterId)) masterViewObserver.observe(card);
-  }
+function openProfile(master) {
+  if (profile.open) return;
+  const scrollTop = window.scrollY;
+  profile.addEventListener('close', () => {
+    window.scrollTo({ top: scrollTop, behavior: 'instant' });
+  }, { once: true });
+  profile.dataset.masterId = master.id;
+  profileLayout.replaceChildren();
+  fillMasterDetails(profileLayout, master, true);
+  profile.showModal();
+  profile.querySelector('.profile-scroll').scrollTop = 0;
+  reachGoal('view_master', master.id);
 }
 
-function trackMasterViews(entries) {
-  if (!window.blizheAnalytics?.isAllowed()) return;
-  for (const entry of entries) {
-    const masterId = entry.target.dataset.masterId;
-    if (!masterListEl.contains(entry.target) || entry.intersectionRatio < masterViewThreshold || viewedMasters.has(masterId)) continue;
-    viewedMasters.add(masterId);
-    masterViewObserver.unobserve(entry.target);
-    reachGoal('view_master', masterId);
-  }
-}
+profile.querySelector('.profile-close').addEventListener('click', () => profile.close());
+profile.addEventListener('click', event => {
+  if (event.target === profile) profile.close();
+});
 
 function trackContactClick(event) {
   const link = event.target.closest?.('a[href]');
@@ -67,7 +62,7 @@ function trackContactClick(event) {
   if (VK_HOSTS.includes(hostname)) goal = 'click_vk';
   if (TELEGRAM_HOSTS.includes(hostname)) goal = 'click_telegram';
   if (INSTAGRAM_HOSTS.includes(hostname)) goal = 'click_instagram';
-  if (goal) reachGoal(goal, link.closest('.master-card')?.dataset.masterId);
+  if (goal) reachGoal(goal, link.closest('[data-master-id]')?.dataset.masterId);
 }
 
 function safeUrl(url) {
@@ -127,15 +122,20 @@ function renderCategories(active) {
 function renderMaster(master) {
   const card = el('article', 'master-card');
   card.dataset.masterId = master.id;
+  fillMasterDetails(card, master, false);
+  return card;
+}
+
+function fillMasterDetails(card, master, isProfile) {
   const imageBox = el('div', 'master-art');
   const cover = LOCAL_IMAGE_PATH.test(master.cover) ? master.cover : null;
   const image = cover || (LOCAL_IMAGE_PATH.test(master.image) ? master.image : safeUrl(master.image));
-  if (cover) card.classList.add('master-card-with-cover');
+  if (cover && !isProfile) card.classList.add('master-card-with-cover');
   if (image) {
     const img = el('img');
     img.src = image;
     img.alt = cover ? master.service : 'Работа или фотография: ' + master.name;
-    img.loading = 'lazy';
+    img.loading = isProfile ? 'eager' : 'lazy';
     imageBox.append(img);
   } else {
     imageBox.classList.add('master-art-placeholder');
@@ -144,14 +144,26 @@ function renderMaster(master) {
   }
   const content = el('div', 'master-content');
   content.append(el('span', 'master-tag', catById[master.category]?.title || 'Услуги'));
-  content.append(el('h3', '', master.name));
+  const name = el(isProfile ? 'h2' : 'h3', '', master.name);
+  if (isProfile) name.id = 'profile-name';
+  content.append(name);
   content.append(el('div', 'master-service', master.service));
   content.append(el('p', 'master-description', master.description));
   const bottom = el('div', 'card-bottom');
   const area = el('div', 'area', '⌖  ' + (master.area || 'Сестрорецк'));
   const price = el('div', 'price', master.price || 'По договорённости');
-  bottom.append(area, price);
+  if (master.area || !isProfile) bottom.append(area);
+  if (master.price || !isProfile) bottom.append(price);
   content.append(bottom);
+  if (!isProfile) {
+    const trigger = el('button', 'profile-trigger', 'Открыть профиль');
+    trigger.type = 'button';
+    trigger.setAttribute('aria-label', 'Открыть профиль — ' + master.name);
+    trigger.setAttribute('aria-haspopup', 'dialog');
+    trigger.setAttribute('aria-controls', profile.id);
+    trigger.addEventListener('click', () => openProfile(master));
+    content.append(trigger);
+  }
   const phone = /^tel:\+[1-9]\d{1,14}$/.test(master.contactUrl) ? master.contactUrl.slice(4) : '';
   const url = phone ? master.contactUrl : safeUrl(master.contactUrl);
   const socialLinks = [
@@ -169,7 +181,6 @@ function renderMaster(master) {
     content.append(el('div', 'contact-placeholder', 'Контакт скоро появится'));
   }
   card.append(imageBox, content);
-  return card;
 }
 function render() {
   const active = currentCategory();
@@ -188,7 +199,6 @@ function render() {
   document.getElementById('results-subtitle').textContent = query ? `По вашему запросу: ${filtered.length}` : categorySummary;
   document.getElementById('count-label').textContent = `${masters.length} предложения`;
   masterListEl.replaceChildren(...filtered.map(renderMaster));
-  observeMasterCards();
   emptyEl.hidden = filtered.length > 0;
   document.getElementById('empty-title').textContent = query ? 'Ничего не нашлось' : 'Скоро здесь появятся мастера';
   document.getElementById('empty-message').textContent = query ? 'Попробуйте другое слово или сбросьте поиск.' : 'Мы пополняем каталог. Пока можно заглянуть в другие категории.';
@@ -197,7 +207,6 @@ window.addEventListener('popstate', render);
 document.addEventListener('click', trackContactClick, { capture: true });
 document.addEventListener('blizhe-analytics-change', () => {
   clearTimeout(searchGoalTimer);
-  observeMasterCards();
 });
 searchEl.addEventListener('input', () => {
   render();
