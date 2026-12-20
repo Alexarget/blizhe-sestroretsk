@@ -8,6 +8,7 @@
   <title>БЛИЖЕ. — мастера и услуги Сестрорецка</title>
   <link rel="stylesheet" href="styles.css" />
   <script src="data.js" defer></script>
+  <script src="analytics.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -34,7 +35,7 @@
       <section id="catalog" class="catalog-section" aria-labelledby="catalog-title">
         <div class="section-heading"><div><div class="eyebrow">ЛОКАЛЬНЫЙ КАТАЛОГ</div><h2 id="catalog-title">Выберите направление</h2></div><span class="count-label" id="count-label"></span></div>
         <div class="search-row">
-          <label class="search-wrap" for="search-masters"><span aria-hidden="true">⌕</span><input id="search-masters" type="search" autocomplete="off" placeholder="Например, сантехник, эвакуатор, автокран…" aria-label="Поиск мастера или услуги" /><kbd>ПОИСК</kbd></label>
+          <label class="search-wrap" for="search-masters"><span aria-hidden="true">⌕</span><input id="search-masters" class="ym-disable-keys" type="search" autocomplete="off" placeholder="Например, сантехник, эвакуатор, автокран…" aria-label="Поиск мастера или услуги" /><kbd>ПОИСК</kbd></label>
           <button type="button" class="clear-search" id="clear-search" hidden>Сбросить</button>
         </div>
         <nav class="category-grid" id="categories" aria-label="Категории мастеров"></nav>
@@ -47,7 +48,19 @@
       <section class="about-strip"><div><div class="eyebrow">О ПРОЕКТЕ</div><h2>Маленький город. Большие возможности.</h2></div><p>«БЛИЖЕ» знакомит жителей с независимыми мастерами Сестрорецка. Мы не оказываем услуги сами: все детали заказа вы обсуждаете напрямую с исполнителем.</p></section>
       <section class="join-panel"><div class="join-symbol">✦</div><div><h2>Работаете в Сестрорецке?</h2><p>Расскажите о своих услугах. Пока участие в каталоге бесплатное.</p></div><a href="https://vk.ru/blizhe_sestroretsk" target="_blank" rel="noopener noreferrer">Предложить услуги ↗</a></section>
     </main>
-    <footer><span>© <span id="year"></span> БЛИЖЕ. Сестрорецк</span><span>Каталог независимых исполнителей. Условия согласовываются напрямую с мастерами.</span></footer>
+    <footer><span>© <span id="year"></span> БЛИЖЕ. Сестрорецк</span><span>Каталог независимых исполнителей. Условия согласовываются напрямую с мастерами.</span><a class="analytics-settings-link" id="analytics-settings-link" href="#analytics-settings" aria-controls="analytics-settings" aria-expanded="false" hidden>Настройки аналитики</a></footer>
   </div>
+  <section class="analytics-banner" id="analytics-settings" aria-labelledby="analytics-title" hidden>
+    <div class="analytics-copy">
+      <h2 id="analytics-title">Аналитика сайта</h2>
+      <p>С вашего согласия Яндекс Метрика помогает нам понять, как посетители пользуются каталогом, поиском и кнопками связи. Для статистики сервис может использовать cookies и идентификаторы браузера. Текст поисковых запросов мы не передаём.</p>
+      <p>Выбор можно изменить в подвале сайта. <a href="https://yandex.ru/support/metrica/ru/general/cookie-usage" target="_blank" rel="noopener noreferrer">Какие cookies использует Метрика ↗</a></p>
+      <p class="analytics-status" id="analytics-status" aria-live="polite"></p>
+    </div>
+    <div class="analytics-actions">
+      <button type="button" class="analytics-choice" id="analytics-reject">Отклонить</button>
+      <button type="button" class="analytics-choice analytics-accept" id="analytics-accept">Принять</button>
+    </div>
+  </section>
 </body>
 </html>

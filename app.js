@@ -25,6 +25,50 @@ const masterListEl = document.getElementById('master-list');
 const emptyEl = document.getElementById('empty-state');
 const searchEl = document.getElementById('search-masters');
 const clearSearchEl = document.getElementById('clear-search');
+const viewedMasters = new Set();
+const masterViewThreshold = 0.25;
+const masterViewObserver = typeof window.IntersectionObserver === 'function'
+  ? new window.IntersectionObserver(trackMasterViews, { threshold: masterViewThreshold })
+  : null;
+let searchGoalTimer;
+
+function reachGoal(goal, masterId) {
+  window.blizheAnalytics?.reachGoal(goal, masterId);
+}
+
+function observeMasterCards() {
+  if (!masterViewObserver) return;
+  masterViewObserver.disconnect();
+  if (!window.blizheAnalytics?.isAllowed()) return;
+
+  for (const card of masterListEl.children) {
+    if (!viewedMasters.has(card.dataset.masterId)) masterViewObserver.observe(card);
+  }
+}
+
+function trackMasterViews(entries) {
+  if (!window.blizheAnalytics?.isAllowed()) return;
+  for (const entry of entries) {
+    const masterId = entry.target.dataset.masterId;
+    if (!masterListEl.contains(entry.target) || entry.intersectionRatio < masterViewThreshold || viewedMasters.has(masterId)) continue;
+    viewedMasters.add(masterId);
+    masterViewObserver.unobserve(entry.target);
+    reachGoal('view_master', masterId);
+  }
+}
+
+function trackContactClick(event) {
+  const link = event.target.closest?.('a[href]');
+  if (!link) return;
+
+  const { protocol, hostname } = link;
+  let goal;
+  if (protocol === 'tel:') goal = 'click_phone';
+  if (VK_HOSTS.includes(hostname)) goal = 'click_vk';
+  if (TELEGRAM_HOSTS.includes(hostname)) goal = 'click_telegram';
+  if (INSTAGRAM_HOSTS.includes(hostname)) goal = 'click_instagram';
+  if (goal) reachGoal(goal, link.closest('.master-card')?.dataset.masterId);
+}
 
 function safeUrl(url) {
   if (!url || typeof url !== 'string') return null;
@@ -82,6 +126,7 @@ function renderCategories(active) {
 }
 function renderMaster(master) {
   const card = el('article', 'master-card');
+  card.dataset.masterId = master.id;
   const imageBox = el('div', 'master-art');
   const cover = LOCAL_IMAGE_PATH.test(master.cover) ? master.cover : null;
   const image = cover || (LOCAL_IMAGE_PATH.test(master.image) ? master.image : safeUrl(master.image));
@@ -143,12 +188,29 @@ function render() {
   document.getElementById('results-subtitle').textContent = query ? `По вашему запросу: ${filtered.length}` : categorySummary;
   document.getElementById('count-label').textContent = `${masters.length} предложения`;
   masterListEl.replaceChildren(...filtered.map(renderMaster));
+  observeMasterCards();
   emptyEl.hidden = filtered.length > 0;
   document.getElementById('empty-title').textContent = query ? 'Ничего не нашлось' : 'Скоро здесь появятся мастера';
   document.getElementById('empty-message').textContent = query ? 'Попробуйте другое слово или сбросьте поиск.' : 'Мы пополняем каталог. Пока можно заглянуть в другие категории.';
 }
 window.addEventListener('popstate', render);
-searchEl.addEventListener('input', render);
-clearSearchEl.addEventListener('click', () => {searchEl.value = ''; render(); searchEl.focus();});
+document.addEventListener('click', trackContactClick, { capture: true });
+document.addEventListener('blizhe-analytics-change', () => {
+  clearTimeout(searchGoalTimer);
+  observeMasterCards();
+});
+searchEl.addEventListener('input', () => {
+  render();
+  clearTimeout(searchGoalTimer);
+  if (window.blizheAnalytics?.isAllowed() && searchEl.value.trim()) {
+    searchGoalTimer = setTimeout(() => reachGoal('search_service'), 500);
+  }
+});
+clearSearchEl.addEventListener('click', () => {
+  clearTimeout(searchGoalTimer);
+  searchEl.value = '';
+  render();
+  searchEl.focus();
+});
 document.getElementById('year').textContent = new Date().getFullYear();
 render();
